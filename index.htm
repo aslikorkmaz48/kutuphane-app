@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kütüphane Yönetim Sistemi Pro</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        @view-transition {
+            navigation: auto;
+        }
+    </style>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+    <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+</head>
+
+<body>
+    <div id="app" class="min-h-full">
+        <!-- Header -->
+        <header class="bg-white shadow-lg sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-6 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-gradient-to-br from-blue-500 to-purple-600 p-3 rounded-xl"><span class="text-4xl">📚</span>
+                        </div>
+                        <div>
+                            <h1 id="system-title" class="text-2xl font-bold text-gray-800">Kütüphane Yönetim Sistemi</h1>
+                            <p id="welcome-message" class="text-sm text-gray-600">Profesyonel kitap ve üye takip platformu</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <!-- Search -->
+                        <div class="search-box"><input type="text" id="global-search" placeholder="🔍 Ara..." class="input-field" style="width: 300px; padding-right: 40px;">
+                            <div id="search-results" class="search-results hidden"></div>
+                        </div>
+                        <!-- Stats Toggle --><button id="stats-btn" class="btn" style="background: #f3f4f6; color: #374151;"> 📊 İstatistikler </button>
+                        <!-- Export --><button id="export-btn" class="btn" style="background: #10b981; color: white;"> 💾 Dışa Aktar </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <!-- Stats Dashboard (Collapsible) -->
+        <div id="stats-dashboard" class="bg-white border-b">
+            <div class="max-w-7xl mx-auto px-6 py-6">
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <div class="text-3xl mb-2">
+                            📚
+                        </div>
+                        <div class="text-3xl font-bold" id="stat-total-books">
+                            0
+                        </div>
+                        <div class="text-sm opacity-90">
+                            Toplam Kitap
+                        </div>
+                        <div class="progress-bar mt-3" style="background: rgba(255,255,255,0.3);">
+                            <div id="progress-books" class="progress-fill" style="background: white; width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                        <div class="text-3xl mb-2">
+                            👥
+                        </div>
+                        <div class="text-3xl font-bold" id="stat-total-members">
+                            0
+                        </div>
+                        <div class="text-sm opacity-90">
+                            Toplam Üye
+                        </div>
+                        <div class="progress-bar mt-3" style="background: rgba(255,255,255,0.3);">
+                            <div id="progress-members" class="progress-fill" style="background: white; width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                        <div class="text-3xl mb-2">
+                            📖
+                        </div>
+                        <div class="text-3xl font-bold" id="stat-active-loans">
+                            0
+                        </div>
+                        <div class="text-sm opacity-90">
+                            Aktif Ödünç
+                        </div>
+                        <div class="progress-bar mt-3" style="background: rgba(255,255,255,0.3);">
+                            <div id="progress-loans" class="progress-fill" style="background: white; width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+                        <div class="text-3xl mb-2">
+                            ✅
+                        </div>
+                        <div class="text-3xl font-bold" id="stat-available-books">
+                            0
+                        </div>
+                        <div class="text-sm opacity-90">
+                            Mevcut Kitap
+                        </div>
+                        <div class="progress-bar mt-3" style="background: rgba(255,255,255,0.3);">
+                            <div id="progress-available" class="progress-fill" style="background: white; width: 0%;"></div>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); color: white;">
+                        <div class="text-3xl mb-2">
+                            ⚠️
+                        </div>
+                        <div class="text-3xl font-bold" id="stat-overdue">
+                            0
+                        </div>
+                        <div class="text-sm opacity-90">
+                            Geciken İade
+                        </div>
+                        <div class="progress-bar mt-3" style="background: rgba(255,255,255,0.3);">
+                            <div id="progress-overdue" class="progress-fill" style="background: white; width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Navigation -->
+        <div class="bg-white border-b sticky top-16 z-40">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="flex gap-1"><button class="tab active" data-tab="books"> 📚 Kitaplar <span class="badge" style="background: #e0e7ff; color: #3730a3;" id="books-badge">0</span> </button> <button class="tab" data-tab="members"> 👥 Üyeler <span class="badge" style="background: #fce7f3; color: #9f1239;" id="members-badge">0</span> </button>                    <button class="tab" data-tab="loans"> 📖 Ödünç İşlemleri <span class="badge" style="background: #dbeafe; color: #1e40af;" id="loans-badge">0</span> </button> <button class="tab" data-tab="analytics"> 📊 Analitik </button>
+                </div>
+            </div>
+        </div>
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-6 py-8">
+            <!-- Books Section -->
+            <div id="section-books" class="section animate-fade-in">
+                <!-- Filters -->
+                <div class="card mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-gray-800">🔍 Filtrele &amp; Sırala</h3><button id="clear-filters" class="text-sm text-blue-600 hover:text-blue-700 font-semibold"> ✕ Filtreleri Temizle </button>
+                    </div>
+                    <div class="flex flex-wrap gap-3"><button class="filter-chip active" data-filter="all">Tümü</button> <button class="filter-chip" data-filter="available">✅ Mevcut</button> <button class="filter-chip" data-filter="borrowed">📤 Ödünçte</button> <button class="filter-chip"
+                            data-filter="roman">📚 Roman</button> <button class="filter-chip" data-filter="bilim">🔬 Bilim</button> <button class="filter-chip" data-filter="tarih">🏛️ Tarih</button> <button class="filter-chip" data-filter="teknoloji">💻 Teknoloji</button>
+                    </div>
+                    <div class="mt-4 flex gap-3"><select id="sort-books" class="input-field" style="width: auto;"> <option value="newest">📅 En Yeni</option> <option value="oldest">📅 En Eski</option> <option value="title-asc">🔤 A-Z</option> <option value="title-desc">🔤 Z-A</option> <option value="author">✍️ Yazara Göre</option> </select>
+                    </div>
+                </div>
+                <!-- Add Book Form -->
+                <div class="card mb-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">➕ Yeni Kitap Ekle</h2><span class="text-sm text-gray-500">Kalan kapasite: <span id="book-capacity" class="font-bold">999</span></span>
+                    </div>
+                    <form id="book-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📖 Kitap Adı *</label> <input type="text" id="book-title" required class="input-field" placeholder="Kitap adını girin">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">✍️ Yazar *</label> <input type="text" id="book-author" required class="input-field" placeholder="Yazar adı">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">🔢 ISBN *</label> <input type="text" id="book-isbn" required class="input-field" placeholder="ISBN numarası">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📂 Kategori *</label> <select id="book-category" required class="input-field"> <option value="">Kategori seçin</option> <option value="Roman">📚 Roman</option> <option value="Bilim">🔬 Bilim</option> <option value="Tarih">🏛️ Tarih</option> <option value="Teknoloji">💻 Teknoloji</option> <option value="Sanat">🎨 Sanat</option> <option value="Felsefe">🤔 Felsefe</option> </select>
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">🏢 Yayınevi *</label> <input type="text" id="book-publisher" required class="input-field" placeholder="Yayınevi">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📅 Yayın Yılı *</label> <input type="number" id="book-year" required class="input-field" placeholder="2024" min="1800" max="2100">
+                        </div>
+                        <div class="md:col-span-3"><button type="submit" id="add-book-btn" class="btn w-full" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;"> <span>✨ Kitap Ekle</span> </button>
+                        </div>
+                    </form>
+                </div>
+                <!-- Books Grid -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">📚 Kitap Koleksiyonu</h2><span id="books-count" class="text-gray-600 font-semibold">0 kitap</span>
+                    </div>
+                    <div id="books-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+            <!-- Members Section -->
+            <div id="section-members" class="section hidden animate-fade-in">
+                <!-- Add Member Form -->
+                <div class="card mb-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">👤 Yeni Üye Kaydet</h2><span class="text-sm text-gray-500">Kalan kapasite: <span id="member-capacity" class="font-bold">999</span></span>
+                    </div>
+                    <form id="member-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">👤 Ad Soyad *</label> <input type="text" id="member-name" required class="input-field" placeholder="Üye adı">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📧 E-posta *</label> <input type="email" id="member-email" required class="input-field" placeholder="ornek@email.com">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📱 Telefon *</label> <input type="tel" id="member-phone" required class="input-field" placeholder="0555 123 4567">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">🏠 Adres *</label> <input type="text" id="member-address" required class="input-field" placeholder="Adres">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">🎖️ Üyelik Seviyesi</label> <select id="member-level" class="input-field"> <option value="Standart">🥉 Standart</option> <option value="Gümüş">🥈 Gümüş</option> <option value="Altın">🥇 Altın</option> <option value="Platin">💎 Platin</option> </select>
+                        </div>
+                        <div class="flex items-end"><button type="submit" id="add-member-btn" class="btn w-full" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;"> <span>✨ Üye Kaydet</span> </button>
+                        </div>
+                    </form>
+                </div>
+                <!-- Members Grid -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">👥 Üye Listesi</h2><span id="members-count" class="text-gray-600 font-semibold">0 üye</span>
+                    </div>
+                    <div id="members-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+            <!-- Loans Section -->
+            <div id="section-loans" class="section hidden animate-fade-in">
+                <!-- Add Loan Form -->
+                <div class="card mb-6">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">📤 Yeni Ödünç İşlemi</h2>
+                    <form id="loan-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📚 Kitap Seç *</label> <select id="loan-book" required class="input-field"> <option value="">Kitap seçiniz</option> </select>
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">👤 Üye Seç *</label> <select id="loan-member" required class="input-field"> <option value="">Üye seçiniz</option> </select>
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">📅 Ödünç Tarihi *</label> <input type="date" id="loan-date" required class="input-field">
+                        </div>
+                        <div><label class="block text-sm font-semibold mb-2 text-gray-700">⏰ İade Tarihi *</label> <input type="date" id="loan-due-date" required class="input-field">
+                        </div>
+                        <div class="md:col-span-2"><button type="submit" id="add-loan-btn" class="btn w-full" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;"> <span>✨ Ödünç Ver</span> </button>
+                        </div>
+                    </form>
+                </div>
+                <!-- Loans List -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">📋 Aktif Ödünç Listesi</h2><span id="loans-count" class="text-gray-600 font-semibold">0 ödünç</span>
+                    </div>
+                    <div id="loans-list" class="space-y-4"></div>
+                </div>
+            </div>
+            <!-- Analytics Section -->
+            <div id="section-analytics" class="section hidden animate-fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Category Distribution -->
+                    <div class="card">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">📊 Kategori Dağılımı</h2>
+                        <div id="category-chart"></div>
+                    </div>
+                    <!-- Top Books -->
+                    <div class="card">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">🔥 Popüler Kitaplar</h2>
+                        <div id="top-books"></div>
+                    </div>
+                    <!-- Member Stats -->
+                    <div class="card">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">👥 Üye İstatistikleri</h2>
+                        <div id="member-stats"></div>
+                    </div>
+                    <!-- Recent Activity -->
+                    <div class="card">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">📜 Son Aktiviteler</h2>
+                        <div id="recent-activity"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="script.js"></script>
+    <script>
+        (function() {
+            function c() {
+                var b = a.contentDocument || a.contentWindow.document;
+                if (b) {
+                    var d = b.createElement('script');
+                    d.innerHTML = "window.__CF$cv$params={r:'9a1798d5b4f89232',t:'MTc2MzYzODAzNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+                    b.getElementsByTagName('head')[0].appendChild(d)
+                }
+            }
+            if (document.body) {
+                var a = document.createElement('iframe');
+                a.height = 1;
+                a.width = 1;
+                a.style.position = 'absolute';
+                a.style.top = 0;
+                a.style.left = 0;
+                a.style.border = 'none';
+                a.style.visibility = 'hidden';
+                document.body.appendChild(a);
+                if ('loading' !== document.readyState) c();
+                else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c);
+                else {
+                    var e = document.onreadystatechange || function() {};
+                    document.onreadystatechange = function(b) {
+                        e(b);
+                        'loading' !== document.readyState && (document.onreadystatechange = e, c())
+                    }
+                }
+            }
+        })();
+    </script>
+</body>
+
+</html>
